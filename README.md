@@ -131,8 +131,6 @@ Driftless QA is meant to be used on a computer, and people paste into it rather 
 
 The way results are shown helps too. Each finding sets the approved text next to the final text and explains the difference in a sentence, so nothing depends on seeing colored highlighting.
 
-These changes were checked in the code and in the browser, but the app hasn't been tested with a screen reader yet. Testing with VoiceOver on macOS is the next step.
-
 ## What happens to pasted copy
 
 The approved copy and the final email go from the browser to the app's server, and nothing is saved along the way. Only the parts that need AI are sent on to Anthropic's API: copy the first matching pass couldn't place, the images in the email, and the findings to be explained. Pasted copy never goes into a URL, where it would end up in browser history and server request logs. The app's own logs record only which model handled each AI job and why a call failed. Because anyone can use the site, I chose not to add Google Analytics or any other tracking, so it has no analytics or tracking cookies.
