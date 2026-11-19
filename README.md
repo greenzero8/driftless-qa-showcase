@@ -139,9 +139,11 @@ The approved copy and the final email go from the browser to the app's server, a
 
 Driftless QA is open to anyone, so I set up protections against abuse and runaway costs.
 
-**Rate limiting stops accidents, not attackers.** The app allows 50 comparisons per IP address per hour. It runs in memory, so each server instance keeps its own count, and anyone determined could get around it. A shared database would make it airtight, and I decided that wasn't worth it for an app of this size.
+**Rate limits are shared across every server.** Each IP address can run 10 comparisons a minute and 50 a day, and the whole site allows 60 a minute across everyone. The counts are kept in Redis, so every server instance sees the same numbers. The first version counted in each server's memory, and requests spread across servers could get past it. The visitor's IP address comes from a header Vercel sets itself, so a client can't fake a new address to get a fresh count. Only requests that pass their own address's limits count toward the site-wide one, so a single blocked script can't lock everyone else out. If Redis can't be reached, requests go through and the failure is logged, so a storage outage doesn't take the site down with it.
 
-**AI spending has a monthly cap.** The app's AI calls are paid for with prepaid Anthropic API credits. The credits reload automatically, so the app doesn't stop working when the balance runs low, but the reloads stop at a monthly limit. A bot, or a loop that gets past the rate limit, can't spend more than that.
+**AI spending has a monthly cap.** The app's AI calls are paid for with prepaid Anthropic API credits. The credits reload automatically, so the app doesn't stop working when the balance runs low, but the reloads stop at a monthly limit. A bot, or a loop that gets past the rate limits, can't spend more than that.
+
+**The browser is told to load nothing from elsewhere.** Every page and API response carries a Content Security Policy that only allows files from the site itself, along with headers that stop the site being framed by another page.
 
 **The whole site can be locked in one step.** If I see signs that someone is trying to reverse-engineer the app or use its results to train a copy of it (known as distillation), or if it reaches people I don't want using it, I can put the site behind a password with one setting and no code change. The password gate is already built and switched off, and it uses a signed session cookie.
 
@@ -149,13 +151,13 @@ Driftless QA is open to anyone, so I set up protections against abuse and runawa
 
 | | |
 |---|---|
-| Unit tests | 313, in 16 test files |
-| End-to-end test set | 28 pairs of approved copy and final email: 14 that should pass and 14 with a planted mistake |
-| Score with AI | All 14 mistakes caught at the right severity, no false alarms, and 28 of 28 verdicts correct |
+| Unit tests | 350, in 18 test files |
+| End-to-end test set | 29 pairs of approved copy and final email: 15 that should pass and 14 with a planted mistake |
+| Score with AI | All 14 mistakes caught at the right severity, no false alarms, and 29 of 29 verdicts correct |
 | Score without AI | 13 of 14 mistakes caught, with 2 false alarms |
 | Model benchmark | 31 images, 64 matching decisions and 19 explanations, three runs per model |
 
-The end-to-end set checks severity as well as detection, so catching a real problem at the wrong level counts against the score. No threshold in the code changes without running it. The scores above were measured on October 6, 2026.
+The end-to-end set checks severity as well as detection, so catching a real problem at the wrong level counts against the score. No threshold in the code changes without running it. The scores above were measured on November 18, 2026.
 
 ## Tech stack
 
