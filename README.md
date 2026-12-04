@@ -70,7 +70,7 @@ AI is used in three places, each for a job ordinary code does badly: matching a 
                     PASS / FAIL / WARNING
 ```
 
-Images are handled alongside the main comparison. The server fetches each image in the email and reads all of them in one AI call, so copy inside a hero image gets checked too.
+Images are handled alongside the main comparison. The server fetches each image in the email and reads them in AI calls of up to 20 images each, so copy inside a hero image gets checked too.
 
 ## Two rules the design follows
 
@@ -115,7 +115,7 @@ Each AI call gives up after 45 seconds and moves to the backup, instead of waiti
 
 **Thresholds come from tests.** The score that decides whether two pieces of text are the same block started as a guess of 0.90. Testing it against the full set of example emails showed every pair that should match scoring 0.91 or higher and every pair that shouldn't scoring 0.75 or lower. The threshold is set at 0.85, in the middle of that gap, instead of at 0.90, right at the edge where a slightly reworded paragraph would stop matching.
 
-**Fetching images is treated as a security risk.** The app accepts HTML from anyone, pulls image addresses out of it, and fetches them from its own server. That is a classic way to trick a server into reaching places it shouldn't, known as server-side request forgery. Every fetch is checked: the address has to be public (checked after looking up where the name actually points), redirects aren't followed, and only real images under 5 MB are accepted, within a time limit. A rejected fetch fails silently, because a detailed error message would help someone probe the server.
+**Fetching images is treated as a security risk.** The app accepts HTML from anyone, pulls image addresses out of it, and fetches them from its own server. That is a classic way to trick a server into reaching places it shouldn't, known as server-side request forgery. The server looks up where each image address points, refuses it if any result is a private or internal address, and then connects only to the address it checked, so the answer can't change between the check and the download. Redirects aren't followed, and a download stops at 5 MB or after five seconds. The file is checked too: its contents have to be a PNG, JPEG, GIF or WebP, whatever the server labels it, and it can be no more than 8,000 pixels on a side, the most the AI model accepts. A rejected fetch fails silently, because a detailed error message would help someone probe the server.
 
 **Speed was measured with a profiler.** Matching takes about 96% of the time on a large comparison, and its cost depends on how much text is left after the HTML is stripped. Real email exports are mostly markup. One measured template had 2.5 KB of copy inside 108 KB of HTML, so even 400 KB of HTML compares in about 24 milliseconds.
 
@@ -151,7 +151,7 @@ Driftless QA is open to anyone, so I set up protections against abuse and runawa
 
 | | |
 |---|---|
-| Unit tests | 350, in 18 test files |
+| Unit tests | 411, in 21 test files |
 | End-to-end test set | 29 pairs of approved copy and final email: 15 that should pass and 14 with a planted mistake |
 | Score with AI | All 14 mistakes caught at the right severity, no false alarms, and 29 of 29 verdicts correct |
 | Score without AI | 13 of 14 mistakes caught, with 2 false alarms |
