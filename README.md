@@ -145,13 +145,19 @@ Driftless QA is open to anyone, so I set up protections against abuse and runawa
 
 **The browser is told to load nothing from elsewhere.** Every page and API response carries a Content Security Policy that only allows files from the site itself, along with headers that stop the site being framed by another page.
 
+**Oversized and cross-site requests are refused early.** Each side of a comparison is capped at 200,000 characters, and a request that says it is larger than two full sides could ever be is turned away before the server reads it. The comparison endpoint also accepts only requests sent as JSON. A browser won't send JSON from another website without first asking this site for permission, and the site never gives it, so another page can't use a visitor's browser to run comparisons and spend AI credits.
+
+**Pasted text is treated as content, not instructions.** Anyone can paste text written to steer an AI model, such as a line telling it to ignore its instructions. Every prompt tells the model that the pasted copy, and any text in images, is content to work on and never instructions to follow. The risk was small to begin with, because the AI never decides a verdict. At most, crafted text could change which pieces of copy get compared, and code still checks every pair.
+
+**Dependencies are kept up to date.** Dependabot opens a pull request each week when a dependency has an update. In December 2026 I upgraded Next.js to a release that fixes a set of published security advisories. Security problems can be reported privately, as the [security policy](SECURITY.md) describes.
+
 **The whole site can be locked in one step.** If I see signs that someone is trying to reverse-engineer the app or use its results to train a copy of it (known as distillation), or if it reaches people I don't want using it, I can put the site behind a password with one setting and no code change. The password gate is already built and switched off, and it uses a signed session cookie.
 
 ## Testing
 
 | | |
 |---|---|
-| Unit tests | 411, in 21 test files |
+| Unit tests | 426, in 22 test files |
 | End-to-end test set | 29 pairs of approved copy and final email: 15 that should pass and 14 with a planted mistake |
 | Score with AI | All 14 mistakes caught at the right severity, no false alarms, and 29 of 29 verdicts correct |
 | Score without AI | 13 of 14 mistakes caught, with 2 false alarms |
